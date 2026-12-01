@@ -1,0 +1,16 @@
+﻿# Visual Studio
+.vs/
+**/.vs/
+
+# Build
+bin/
+obj/
+**/bin/
+**/obj/
+
+# VS Code
+.vscode/
+
+# User files
+*.user
+*.suo
