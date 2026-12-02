@@ -38,6 +38,7 @@ namespace kursach_ShN.Controllers
         public event Action<Enemy>? EnemySpawned;
         public event Action<Enemy>? EnemyMoved;
         public event Action<Enemy>? EnemyRemoved;
+        public event Action<Enemy?>? TargetChanged;
 
         public event Action<string>? InputProgressChanged;
 
@@ -175,9 +176,9 @@ namespace kursach_ShN.Controllers
 
                 _player.AddScore(completedEnemy.ScoreReward);
 
-                RemoveEnemy(completedEnemy);
-
                 _inputBuffer = string.Empty;
+
+                RemoveEnemy(completedEnemy);
             }
 
             InputProgressChanged?.Invoke(_inputBuffer);
@@ -195,25 +196,37 @@ namespace kursach_ShN.Controllers
         {
             _enemies.Add(enemy);
 
+            EnemySpawned?.Invoke(enemy);
+
             if (_targetEnemy == null || !_targetEnemy.IsAlive)
             {
                 SelectTarget();
             }
-
-            EnemySpawned?.Invoke(enemy);
         }
 
         private void RemoveEnemy(Enemy enemy)
         {
-            if (_enemies.Remove(enemy))
+            if (!_enemies.Remove(enemy))
+                return;
+
+            bool wasTarget = _targetEnemy == enemy;
+
+            if (wasTarget)
             {
-                if (_targetEnemy == enemy)
+                if (!string.IsNullOrEmpty(_inputBuffer))
                 {
-                    SelectTarget();
+                    _inputBuffer = string.Empty;
+                    InputProgressChanged?.Invoke(_inputBuffer);
                 }
 
                 EnemyRemoved?.Invoke(enemy);
+
+                SelectTarget();
+
+                return;
             }
+
+            EnemyRemoved?.Invoke(enemy);
         }
 
         private void OnHealthChanged(object? sender, EventArgs e)
@@ -243,10 +256,17 @@ namespace kursach_ShN.Controllers
         }
         private void SelectTarget()
         {
-            _targetEnemy = _enemies
+            Enemy? newTarget = _enemies
                 .Where(enemy => enemy.IsAlive)
                 .OrderBy(enemy => enemy.PositionX)
                 .FirstOrDefault();
+
+            if (_targetEnemy == newTarget)
+                return;
+
+            _targetEnemy = newTarget;
+
+            TargetChanged?.Invoke(_targetEnemy);
         }
 
     }
