@@ -89,5 +89,14 @@ namespace kursach_ShN.Services
 
             return selectedWord;
         }
+
+        public void Reset()
+        {
+            _availableNormalWords.Clear();
+            _availableNormalWords.AddRange(_normalWords);
+
+            _availableBossWords.Clear();
+            _availableBossWords.AddRange(_bossWords);
+        }
     }
 }

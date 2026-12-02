@@ -76,5 +76,16 @@ namespace kursach_ShN.Models
 
             return true;
         }
+
+        public void Reset()
+        {
+            MaxHP = INITIAL_MAX_HP;
+            CurrentHP = MaxHP;
+            Score = 0;
+
+            HealthChanged?.Invoke(this, EventArgs.Empty);
+            MaxHealthChanged?.Invoke(this, EventArgs.Empty);
+            ScoreChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 }

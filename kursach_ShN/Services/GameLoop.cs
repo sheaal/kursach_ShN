@@ -11,6 +11,7 @@ namespace kursach_ShN.Services
         private const double TIMER_INTERVAL = 16;
 
         private readonly GameController _gameController;
+        private readonly Func<double> _getSpawnPositionX;
         private readonly DispatcherTimer _timer;
         private readonly Stopwatch _stopwatch;
 
@@ -20,10 +21,15 @@ namespace kursach_ShN.Services
 
         public bool IsRunning => _timer.IsEnabled;
 
-        public GameLoop(GameController gameController)
+        public GameLoop(
+            GameController gameController,
+            Func<double> getSpawnPositionX)
         {
             _gameController = gameController
                 ?? throw new ArgumentNullException(nameof(gameController));
+
+            _getSpawnPositionX = getSpawnPositionX
+                ?? throw new ArgumentNullException(nameof(getSpawnPositionX));
 
             _timer = new DispatcherTimer
             {
@@ -41,7 +47,6 @@ namespace kursach_ShN.Services
                 return;
 
             _previousTime = 0;
-
             _stopwatch.Restart();
 
             _gameController.StartGame();
@@ -63,24 +68,31 @@ namespace kursach_ShN.Services
 
             _gameController.StopGame();
         }
+        public void ResetGame()
+        {
+            _timer.Stop();
+            _stopwatch.Stop();
+
+            _previousTime = 0;
+
+            _gameController.ResetGame();
+        }
 
         private void OnTimerTick(object? sender, EventArgs e)
         {
             double currentTime = _stopwatch.Elapsed.TotalSeconds;
-
             double deltaTime = currentTime - _previousTime;
 
             _previousTime = currentTime;
 
-            //заглушка
-            _gameController.Update(deltaTime, 0);
+            double spawnPositionX = _getSpawnPositionX();
+
+            _gameController.Update(deltaTime, spawnPositionX);
 
             Updated?.Invoke();
 
             if (_gameController.IsGameOver)
-            {
                 Stop();
-            }
         }
     }
 }

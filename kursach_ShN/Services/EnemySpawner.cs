@@ -116,5 +116,15 @@ namespace kursach_ShN.Services
                 _difficultyLevel = newDifficultyLevel;
             }
         }
+
+        public void Reset()
+        {
+            _normalSpawnTimer = 0;
+            _bossSpawnTimer = 0;
+            _gameTime = 0;
+            _difficultyLevel = 1;
+
+            _wordGenerator.Reset();
+        }
     }
 }

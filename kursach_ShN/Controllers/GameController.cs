@@ -48,6 +48,7 @@ namespace kursach_ShN.Controllers
 
         public event EventHandler? GameStarted;
         public event EventHandler? GameOver;
+        public event EventHandler? GameReset;
 
         public GameController(Player player, EnemySpawner enemySpawner)
         {
@@ -75,6 +76,31 @@ namespace kursach_ShN.Controllers
         public void StopGame()
         {
             _isRunning = false;
+
+        }
+        public void ResetGame()
+        {
+            _isRunning = false;
+            _isGameOver = false;
+
+            _inputBuffer = string.Empty;
+            InputProgressChanged?.Invoke(_inputBuffer);
+
+            foreach (Enemy enemy in _enemies.ToList())
+            {
+                enemy.Kill();
+                EnemyRemoved?.Invoke(enemy);
+            }
+
+            _enemies.Clear();
+
+            SelectTarget();
+
+            _enemySpawner.Reset();
+
+            _player.Reset();
+
+            GameReset?.Invoke(this, EventArgs.Empty);
         }
 
         public void Update(double deltaTime, double spawnPositionX)
