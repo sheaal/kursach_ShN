@@ -19,6 +19,7 @@ namespace kursach_ShN.Controllers
         private readonly List<Enemy> _enemies = new();
 
         private string _inputBuffer = string.Empty;
+        private Enemy? _targetEnemy;
 
         private bool _isRunning;
         private bool _isGameOver;
@@ -28,6 +29,7 @@ namespace kursach_ShN.Controllers
         public Player Player => _player;
 
         public string InputBuffer => _inputBuffer;
+        public Enemy? TargetEnemy => _targetEnemy;
 
         public bool IsRunning => _isRunning;
 
@@ -139,44 +141,36 @@ namespace kursach_ShN.Controllers
             if (!_isRunning || _isGameOver)
                 return;
 
+            if (_targetEnemy == null || !_targetEnemy.IsAlive)
+            {
+                SelectTarget();
+
+                if (_targetEnemy == null)
+                    return;
+            }
+
             character = char.ToUpperInvariant(character);
 
             if (character < 'A' || character > 'Z')
                 return;
 
-            string newInput = _inputBuffer + character;
+            _inputBuffer += character;
 
-            List<Enemy> matchingEnemies = _enemies
-                .Where(enemy =>
-                    enemy.IsAlive &&
-                    enemy.Word.StartsWith(newInput, StringComparison.Ordinal))
-                .ToList();
-
-            if (matchingEnemies.Count == 0)
-            {
-                newInput = character.ToString();
-
-                matchingEnemies = _enemies
-                    .Where(enemy =>
-                        enemy.IsAlive &&
-                        enemy.Word.StartsWith(newInput, StringComparison.Ordinal))
-                    .ToList();
-            }
-
-            if (matchingEnemies.Count == 0)
+            if (!_targetEnemy.Word.StartsWith(
+                _inputBuffer,
+                StringComparison.Ordinal))
             {
                 _inputBuffer = string.Empty;
+
                 InputProgressChanged?.Invoke(_inputBuffer);
+
                 return;
             }
 
-            _inputBuffer = newInput;
-
-            Enemy? completedEnemy = matchingEnemies.FirstOrDefault(
-                enemy => enemy.Word == _inputBuffer);
-
-            if (completedEnemy != null)
+            if (_targetEnemy.Word == _inputBuffer)
             {
+                Enemy completedEnemy = _targetEnemy;
+
                 completedEnemy.Kill();
 
                 _player.AddScore(completedEnemy.ScoreReward);
@@ -200,6 +194,12 @@ namespace kursach_ShN.Controllers
         private void OnEnemySpawned(Enemy enemy)
         {
             _enemies.Add(enemy);
+
+            if (_targetEnemy == null || !_targetEnemy.IsAlive)
+            {
+                SelectTarget();
+            }
+
             EnemySpawned?.Invoke(enemy);
         }
 
@@ -207,6 +207,11 @@ namespace kursach_ShN.Controllers
         {
             if (_enemies.Remove(enemy))
             {
+                if (_targetEnemy == enemy)
+                {
+                    SelectTarget();
+                }
+
                 EnemyRemoved?.Invoke(enemy);
             }
         }
@@ -236,5 +241,14 @@ namespace kursach_ShN.Controllers
 
             GameOver?.Invoke(this, EventArgs.Empty);
         }
+        private void SelectTarget()
+        {
+            _targetEnemy = _enemies
+                .Where(enemy => enemy.IsAlive)
+                .OrderBy(enemy => enemy.PositionX)
+                .FirstOrDefault();
+        }
+
     }
+
 }
