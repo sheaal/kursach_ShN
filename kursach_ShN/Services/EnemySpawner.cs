@@ -122,7 +122,7 @@ namespace kursach_ShN.Services
             _normalSpawnTimer = 0;
             _bossSpawnTimer = 0;
             _gameTime = 0;
-            _difficultyLevel = 1;
+            _difficultyLevel = 0;
 
             _wordGenerator.Reset();
         }
